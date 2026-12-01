@@ -26,8 +26,8 @@ Optional but recommended on 1 GB RAM:
 
 ```bash
 # 16 MB GPU memory is plenty for headless; frees ~100 MB
-echo "gpu_mem=16" | sudo tee /etc/rpi-eeprom-overrides.conf >/dev/null 2>&1
-sudo raspi-config nonint do_memory_split 16 2>/dev/null || true
+# (older OS images keep this file at /boot/config.txt instead)
+echo "gpu_mem=16" | sudo tee -a /boot/firmware/config.txt >/dev/null
 ```
 
 ## Step 3 - Get CyberMap AI

@@ -1,5 +1,10 @@
 # CyberMap AI
 
+![CI](https://github.com/AbduF/CyberMap-AI/actions/workflows/ci.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)
+![Raspberry Pi 3 B+](https://img.shields.io/badge/Raspberry%20Pi-3%20B%2B-C51A4A.svg)
+
 A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**.
 
 ![Dashboard (English)](docs/screenshots/dashboard-en.png)
@@ -99,6 +104,16 @@ scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 ```
 
 **Stack:** Python 3.9+ / Flask 3, vanilla ES2020 canvas frontend, SSE live stream, pytest, gunicorn. No build step, no JS frameworks, no map/chart libraries.
+
+## Documentation
+
+| Doc | What's inside |
+| --- | --- |
+| [SETUP.md](SETUP.md) | Full PC / laptop / server setup, AI assistant config, troubleshooting |
+| [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md) | Pi 3 B+ from SD-card flash to kiosk mode, service management |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured baselines (x86 + Pi) and how to benchmark your unit |
+| [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md) | QA / UI / UX review findings, accessibility and advisories |
+| [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow |
 
 ## Performance
 
