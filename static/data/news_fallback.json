@@ -1,0 +1,15 @@
+{
+  "uae": [
+    {"id": "fb-uae-1", "title": "UAE authorities run national cyber drill for critical infrastructure teams", "source": "Offline snapshot", "url": "", "lang": "en", "tab": "uae", "ts": 1765000000, "age_min": 0},
+    {"id": "fb-uae-2", "title": "Dubai business park issues advisory on phishing campaigns targeting finance staff", "source": "Offline snapshot", "url": "", "lang": "en", "tab": "uae", "ts": 1764999000, "age_min": 0},
+    {"id": "fb-uae-3", "title": "دورة تدريبية وطنية لتعزيز الأمن السيبراني في القطاعات الحيوية بالإمارات", "source": "لقطة مخزّنة", "url": "", "lang": "ar", "tab": "uae", "ts": 1765000000, "age_min": 0},
+    {"id": "fb-uae-4", "title": "تحذير من حملات تصيّد تستهدف الموظفين في قطاع المال بدبي", "source": "لقطة مخزّنة", "url": "", "lang": "ar", "tab": "uae", "ts": 1764999000, "age_min": 0}
+  ],
+  "global": [
+    {"id": "fb-g-1", "title": "Researchers observe ransomware groups shifting to encryptionless extortion", "source": "Offline snapshot", "url": "", "lang": "en", "tab": "global", "ts": 1765000000, "age_min": 0},
+    {"id": "fb-g-2", "title": "New botnet infrastructure tracked across hundreds of residential routers", "source": "Offline snapshot", "url": "", "lang": "en", "tab": "global", "ts": 1764999000, "age_min": 0},
+    {"id": "fb-g-3", "title": "Zero-day in popular file-transfer tool patched after active exploitation", "source": "Offline snapshot", "url": "", "lang": "en", "tab": "global", "ts": 1764998000, "age_min": 0},
+    {"id": "fb-g-4", "title": "خبراء يحذرون من تحوّل مجموعات الفدية إلى الابتزاز دون تشفير", "source": "لقطة مخزّنة", "url": "", "lang": "ar", "tab": "global", "ts": 1765000000, "age_min": 0},
+    {"id": "fb-g-5", "title": "رصد بنية تحتية جديدة لشبكة روبوتات تمتد عبر مئات أجهزة التوجيه المنزلية", "source": "لقطة مخزّنة", "url": "", "lang": "ar", "tab": "global", "ts": 1764999000, "age_min": 0}
+  ]
+}
