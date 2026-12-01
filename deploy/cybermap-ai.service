@@ -1,0 +1,19 @@
+[Unit]
+Description=CyberMap AI - global cyber threat radar dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/CyberMap-AI
+ExecStart=/home/pi/CyberMap-AI/.venv/bin/gunicorn -w 2 --threads 4 -k gthread -b 0.0.0.0:8000 app:app
+Restart=always
+RestartSec=5
+MemoryMax=350M
+Environment=CYBERMAP_SSE_INTERVAL=2.0
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
