@@ -114,6 +114,9 @@ scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured baselines (x86 + Pi) and how to benchmark your unit |
 | [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md) | QA / UI / UX review findings, accessibility and advisories |
 | [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow |
+| [CHANGELOG.md](CHANGELOG.md) | Release history: what shipped in v1.0.3 and the QA fixes folded in |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, dev setup and PR workflow |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting, supported versions, secrets handling |
 
 ## Performance
 

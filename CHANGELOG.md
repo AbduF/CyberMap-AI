@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to CyberMap AI are documented here. Versions follow semver;
+the release/tag flow is described in docs/GITHUB_UPLOAD_STEPS.md.
+
+## v1.0.3 - 2026 (first public release)
+
+Global cyber threat radar dashboard: Flask backend + zero-dependency JavaScript
+canvas frontend, EN/AR bilingual with full RTL, tuned for 24/7 operation on a
+Raspberry Pi 3 B+.
+
+### Highlights
+
+- Canvas world map with animated attack arcs, severity ripples, country tooltips
+  and per-type filter chips
+- Dedicated UAE mini-map with live "latest hits" feed (city, type, source)
+- Top attack types (live donut + 12 vectors), top-10 source and target countries
+- Threat forecast: 60-minute regression (expected volume, trend, confidence, likely vectors)
+- AI security assistant: any OpenAI-compatible API, bilingual Local Analyst fallback
+- Live cybersecurity news (UAE / Global RSS tabs) with bundled offline snapshot
+- Internet speed card: continuous ping/jitter monitor + on-demand 1 MB download test
+- SSE live stream instead of WebSockets, adaptive FPS, `perf-low` mode for 1 GB RAM devices
+- 12 pytest smoke/contract tests, CI workflow running pytest on every push
+
+### Fixes folded into v1.0.3 (QA/UX review)
+
+- F-01 (High): UAE mini-map blank - canvas backing store now resizes with DPR
+- F-02 (High): quick-question chips sent English text in Arabic mode - stable
+  `data-q` keys + live language read, regression test added
+- F-03 (Medium): forecast "likely vectors" showed equal shares - computed from
+  real per-type counts
+- F-04 (Medium): Arabic headlines leaked into the English news tab -
+  per-language filtering with graceful fallback
+- F-05 (Medium): speed gauge empty after boot - first 1 MB test auto-runs 12 s after load
+- F-06 (Medium): stale assets - versioned `?v=1.0.x`, HTML `Cache-Control: no-store`
+- F-07 (Low): threat-engine rates showed 0 in the first minute - per-tick EMA
+- F-08 (Low): i18n key drift risk - EN/AR parity and HTML coverage tests
+
+### Known advisories (non-blocking)
+
+- A-01 equirectangular projection distortion at high latitudes
+- A-02 bbox-based map tooltip precision near dense borders
+- A-03 news sources limited to 4 RSS feeds
+- A-04 jitter shows "--" for ~30 s after boot (needs 2 latency samples)
+- A-05 chat history is per-session (in memory, last 8 turns)
+
+Details: docs/QA_UX_REVIEW.md.
