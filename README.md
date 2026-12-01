@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)
 ![Raspberry Pi 3 B+](https://img.shields.io/badge/Raspberry%20Pi-3%20B%2B-C51A4A.svg)
 
-A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**.
+A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**. It is Proudly Made in UAE align with UAE National Day Celebration 55 . 
 
 ![Dashboard (English)](dashboard-en.png)
 
