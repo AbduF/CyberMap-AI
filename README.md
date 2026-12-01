@@ -49,6 +49,22 @@ pip install pytest
 python -m pytest tests/ -q
 ```
 
+## Windows 11 portable build (zero install)
+
+A ready-to-run portable bundle - embedded Python 3.12 runtime + the full app -
+ships alongside this repo (`CyberMapAI-Windows-portable.zip`): copy the folder
+anywhere (USB stick works), double-click **`Start-CyberMap.bat`** and the
+dashboard opens at <http://127.0.0.1:8000>. No installation, no admin rights,
+no registry changes; delete the folder to uninstall. Details:
+[packaging/windows/README-WINDOWS.txt](packaging/windows/README-WINDOWS.txt).
+
+Prefer a single `.exe` instead? One command on any Windows machine with Python
+installed builds `dist/CyberMapAI.exe` via PyInstaller:
+
+```bat
+packaging\windows\build_windows.bat
+```
+
 ## Raspberry Pi 3 B+ (recommended setup)
 
 ```bash
@@ -97,8 +113,10 @@ core/
   geo.py                  bilingual country/city/attack-type reference
 templates/index.html      dashboard shell (EN/AR data-i18n)
 static/js/                i18n, api+SSE, canvas charts, world & UAE maps, chat
-static/data/              simplified world GeoJSON (79 KB) + UAE outline
+static/data/              simplified world GeoJSON (55 KB) + UAE outline
 deploy/                   systemd service + Pi installer
+packaging/windows/        PyInstaller spec + one-click Windows build + CI
+                          + README for the portable bundle
 tests/                    12 pytest smoke/contract tests
 scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 ```
@@ -113,6 +131,7 @@ scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 | [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md) | Pi 3 B+ from SD-card flash to kiosk mode, service management |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured baselines (x86 + Pi) and how to benchmark your unit |
 | [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md) | QA / UI / UX review findings, accessibility and advisories |
+| [docs/QA_SECURITY_REVIEW.md](docs/QA_SECURITY_REVIEW.md) | Build verification: tests, live walkthroughs, performance, security review of the code and the Windows bundle |
 | [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow |
 | [CHANGELOG.md](CHANGELOG.md) | Release history: what shipped in v1.0.3 and the QA fixes folded in |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, dev setup and PR workflow |
@@ -130,7 +149,7 @@ python3 scripts/benchmark.py --base http://127.0.0.1:8000
 
 ## QA / UX review
 
-The interface went through a documented QA pass (desktop/mobile, EN/AR-RTL, contrast, loading/error states, low-power degradation): [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md).
+The interface went through a documented QA pass (desktop/mobile, EN/AR-RTL, contrast, loading/error states, low-power degradation): [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md). The shipped v1.0.3 build was then re-verified end to end - automated suite, live-server walkthroughs, performance and a security review - in [docs/QA_SECURITY_REVIEW.md](docs/QA_SECURITY_REVIEW.md) (verdict: **PASS**).
 
 ## License
 

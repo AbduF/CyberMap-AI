@@ -21,10 +21,15 @@ Raspberry Pi 3 B+.
 - Internet speed card: continuous ping/jitter monitor + on-demand 1 MB download test
 - SSE live stream instead of WebSockets, adaptive FPS, `perf-low` mode for 1 GB RAM devices
 - 12 pytest smoke/contract tests, CI workflow running pytest on every push
+- **Windows 11 portable build**: embedded Python 3.12 runtime + double-click
+  launcher, zero install (`packaging/windows/` + `CyberMapAI-Windows-portable.zip`);
+  one-click PyInstaller kit for a single `CyberMapAI.exe` included
+- Full build verification published in docs/QA_SECURITY_REVIEW.md (verdict: PASS)
 
 ### Fixes folded into v1.0.3 (QA/UX review)
 
 - F-01 (High): UAE mini-map blank - canvas backing store now resizes with DPR
+  (extended in build QA: the cached land layer is rebuilt after any resize)
 - F-02 (High): quick-question chips sent English text in Arabic mode - stable
   `data-q` keys + live language read, regression test added
 - F-03 (Medium): forecast "likely vectors" showed equal shares - computed from
@@ -32,9 +37,14 @@ Raspberry Pi 3 B+.
 - F-04 (Medium): Arabic headlines leaked into the English news tab -
   per-language filtering with graceful fallback
 - F-05 (Medium): speed gauge empty after boot - first 1 MB test auto-runs 12 s after load
-- F-06 (Medium): stale assets - versioned `?v=1.0.x`, HTML `Cache-Control: no-store`
+- F-06 (Medium): stale assets - versioned `?v=1.0.x`, HTML `Cache-Control: no-store`,
+  static assets get an explicit 1 h cache TTL on Flask 2.3+
 - F-07 (Low): threat-engine rates showed 0 in the first minute - per-tick EMA
 - F-08 (Low): i18n key drift risk - EN/AR parity and HTML coverage tests
+
+Additional findings caught by the build-verification QA pass (QA-01..QA-06,
+including the language-toggle binding and the typing-indicator CSS override):
+docs/QA_SECURITY_REVIEW.md.
 
 ### Known advisories (non-blocking)
 

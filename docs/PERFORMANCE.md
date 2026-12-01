@@ -28,13 +28,26 @@ server RSS. Suggested routine:
 | SSE stream | ~1 msg/s per client (~0.8 KB avg) |
 | Server RSS | **53 MB** (53-54 MB under a 30-minute soak, no leak trend) |
 
+### v1.0.3 build verification run (2026-12, CI-class sandbox)
+
+Measured during the release QA pass (see docs/QA_SECURITY_REVIEW.md):
+
+| Metric | Value |
+| --- | --- |
+| `/` latency | p50 1.8 ms, p95 3.3 ms, p99 6.3 ms |
+| `/api/state` latency | p50 2.3 ms, p95 3.8 ms, p99 4.7 ms |
+| `/` throughput | ~658 req/s, 0 errors |
+| `/api/state` throughput | ~502 req/s, 0 errors |
+| SSE frames | ~2-3 small frames/s per client (attacks + uae + stats) |
+| Server RSS | **51.3 MB** under load |
+
 ## Raspberry Pi 3 Model B+ (1 GB RAM, 100 Mbit Ethernet)
 
 | Metric | Budget on this device |
 | --- | --- |
 | Server RAM | ~55 MB (2 gunicorn workers, SSE stream included) |
 | CPU | ~1-3% idle ticking, ~40-80 req/s burst for JSON APIs |
-| First render | ~2-3 s (79 KB world JSON, 0.4 KB UAE outline, ~15 KB state) |
+| First render | ~2-3 s (55 KB world JSON, 0.4 KB UAE outline, ~15 KB state) |
 | Network | 1 MB speed test takes ~0.1-3 s depending on link (Ethernet/Wi-Fi) |
 | Chromium kiosk | +300-400 MB - enable zram, close other apps |
 
