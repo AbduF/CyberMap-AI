@@ -11,7 +11,7 @@ A colorful, interactive **global cyber-attack radar dashboard** built in Python 
 
 **Arabic interface (RTL)**
 
-![Dashboard (Arabic)](docs/screenshots/dashboard-ar.png)
+![Dashboard (Arabic)](dashboard-ar.png)
 
 ## Features
 
