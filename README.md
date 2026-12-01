@@ -1,0 +1,119 @@
+# CyberMap AI
+
+A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**.
+
+![Dashboard (English)](docs/screenshots/dashboard-en.png)
+
+**Arabic interface (RTL)**
+
+![Dashboard (Arabic)](docs/screenshots/dashboard-ar.png)
+
+## Features
+
+| Feature | Details |
+| --- | --- |
+| Global attack map | Canvas world map with animated attack arcs, severity ripples, country tooltips, per-type filter chips |
+| Top attack types | Live donut + ranked list of 12 attack vectors (DDoS, phishing, ransomware, zero-day...) |
+| Top 10 source countries | Ranked bars with ISO codes, updates in real time |
+| Top 10 target countries | Same, symmetric targets view |
+| UAE live attack map | Dedicated UAE mini-map: emirate markers pulse as attacks land, live "latest hits" feed (city, type, source) |
+| Internet speed | Continuous ping/jitter monitor + on-demand 1 MB download test with gauge |
+| Cybersecurity news | Top live headlines (UAE / Global tabs) from RSS; bundled offline snapshot when the network is down |
+| AI security assistant | Chat that answers with a situation report, next-hour **prediction**, security tips and attack explainers - uses any OpenAI-compatible API when a key is set, otherwise falls back to the built-in bilingual Local Analyst |
+| Threat forecast | 60-minute regression forecast: expected volume, trend, confidence, likely vectors |
+| Bilingual UI | English / Arabic (MSA) with full RTL layout, persisted preference |
+| Pi-friendly | No JS frameworks, no map libraries, SSE instead of WebSockets, adaptive FPS, `perf-low` mode for 1 GB RAM devices |
+
+## Quick start (any PC or laptop)
+
+```bash
+git clone https://github.com/AbduF/CyberMap-AI.git
+cd CyberMap-AI
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python3 app.py
+```
+
+Open <http://localhost:8000>. That's it - no API keys needed.
+
+Run the tests:
+
+```bash
+pip install pytest
+python -m pytest tests/ -q
+```
+
+## Raspberry Pi 3 B+ (recommended setup)
+
+```bash
+git clone https://github.com/AbduF/CyberMap-AI.git
+cd CyberMap-AI
+bash deploy/install_pi.sh
+```
+
+The installer creates a virtualenv, runs the test suite, installs a systemd service and prints the dashboard URL (`http://<pi-ip>:8000`). Full walkthrough including kiosk mode: [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md).
+
+## Configuration
+
+Copy `.env.example` to `.env`, export the variables (or edit `config.py` defaults):
+
+```bash
+export CYBERMAP_AI_API_KEY="sk-..."            # optional, enables the LLM assistant
+export CYBERMAP_AI_BASE_URL="https://api.openai.com/v1"
+export CYBERMAP_AI_MODEL="gpt-4o-mini"
+export CYBERMAP_PORT=8000
+export CYBERMAP_SSE_INTERVAL=1.5               # raise to 2.0 on a Pi
+```
+
+Without an AI key the assistant works fully offline: it answers from the live engine data (status, prediction, tips, explainers) in English and Arabic.
+
+## Production mode
+
+```bash
+./run_pi.sh    # gunicorn: 2 workers x 4 threads, ~55 MB RSS
+```
+
+## How the data works (honesty note)
+
+Real-time global attack telemetry is sold commercially; there is no free public worldwide feed. CyberMap AI therefore ships with a **statistically-realistic simulation engine** (weighted countries, time-of-day patterns, burst campaigns, realistic ports/protocols) and is honest about it: the header shows a `SIMULATED FEED` badge and the system panel states the mode.
+
+Plugging in real data is straightforward - implement a feed adapter that calls `engine._make_event()`-shaped events (see `core/attack_engine.py`) from sources such as AbuseIPDB, GreyNoise, or your own IDS/SIEM. News and internet-speed cards already use **real live data** (RSS + Cloudflare probe).
+
+## Architecture
+
+```
+app.py                    Flask entry: REST + SSE endpoints
+core/
+  attack_engine.py        threat engine, forecast, threat level, campaigns
+  news_feed.py            RSS fetcher + offline fallback snapshot
+  speed_monitor.py        ping/jitter loop + on-demand throughput test
+  ai_assistant.py         LLM client (OpenAI-compatible) + Local Analyst
+  geo.py                  bilingual country/city/attack-type reference
+templates/index.html      dashboard shell (EN/AR data-i18n)
+static/js/                i18n, api+SSE, canvas charts, world & UAE maps, chat
+static/data/              simplified world GeoJSON (79 KB) + UAE outline
+deploy/                   systemd service + Pi installer
+tests/                    12 pytest smoke/contract tests
+scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
+```
+
+**Stack:** Python 3.9+ / Flask 3, vanilla ES2020 canvas frontend, SSE live stream, pytest, gunicorn. No build step, no JS frameworks, no map/chart libraries.
+
+## Performance
+
+Measured baseline and the full Raspberry Pi 3 B+ methodology: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+Reference numbers (x86 CI-class core, 2 vCPU): `/api/state` p95 **2 ms** at ~520 req/s, index page ~810 req/s, SSE ~1 msg/s per client (0.8 KB avg), server RSS **53 MB**. On a Pi 3 B+ the same endpoints are CPU-bound at roughly 40-80 req/s - still 10x more than a dashboard full of kiosk clients needs. Benchmark your own unit with:
+
+```bash
+python3 scripts/benchmark.py --base http://127.0.0.1:8000
+```
+
+## QA / UX review
+
+The interface went through a documented QA pass (desktop/mobile, EN/AR-RTL, contrast, loading/error states, low-power degradation): [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md).
+
+## License
+
+[MIT](LICENSE) - AbduF 2026
