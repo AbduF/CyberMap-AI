@@ -42,6 +42,11 @@ with dense packing - no holes at any breakpoint.
 **Layout verification**: 1600x1000 (full desktop), 1280x720, 1024, 720 and 390 px -
 KPIs go 6 -> 3 -> 2 columns; map/news/chat go full width; no horizontal scroll at 390 px.
 
+Mobile walkthrough evidence (390 px full page, EN and AR/RTL were both
+exercised interactively; the capture below is the English layout):
+
+![Dashboard, mobile 390 px](screenshots/dashboard-mobile.png)
+
 **RTL/Arabic**: full mirror verified (grids, bars, chat bubbles, timestamps, tab order);
 Arabic-safe font stack (IBM Plex Sans Arabic with Noto/system fallbacks); letter-spacing
 caps removed in RTL; numbers remain Latin digits (standard in UAE dashboards).
@@ -61,7 +66,7 @@ claim.
 
 ## 4. Performance behavior (QA view)
 
-- First render < 1 s on desktop, ~2-3 s on Pi-class hardware (79 KB world JSON, 0.4 KB UAE outline, ~15 KB state).
+- First render < 1 s on desktop, ~2-3 s on Pi-class hardware (55 KB world JSON, 0.4 KB UAE outline, ~15 KB state).
 - Steady-state network: ~1 SSE message/s/client (~0.8 KB) - safe for dozens of wall displays.
 - Memory: server 53-54 MB under load; no leak trend in a 30-minute soak.
 - Auto-degradation verified by simulating a 4-core client: `perf-low` class applied, blur off, FPS cap 24.
