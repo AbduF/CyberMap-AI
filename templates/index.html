@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberMap AI - Global Cyber Threat Radar</title>
+<meta name="description" content="Global cyber attack radar dashboard - Flask + zero-dependency JS canvas UI, EN/AR bilingual, Raspberry Pi friendly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ v }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div class="brand-text">
+      <h1 class="brand-title" data-i18n="app.title">CyberMap AI</h1>
+      <span class="brand-sub" data-i18n="app.subtitle">Global cyber threat radar</span>
+    </div>
+    <span class="badge-sim" data-i18n="badge.simulated">SIMULATED FEED</span>
+  </div>
+  <div class="top-actions">
+    <span class="conn"><span class="live-dot" id="connDot" aria-hidden="true"></span><span id="connLabel" data-i18n="status.connected">Connected</span></span>
+    <span class="clock mono" id="clock">--:--:--</span>
+    <button type="button" class="lang-btn" id="langBtn" aria-label="Switch language">العربية</button>
+  </div>
+</header>
+
+<main class="bento">
+
+  <section class="kpis" aria-label="Key metrics">
+    <div class="card kpi"><span class="kpi-value mono" id="kpiRate">0</span><span class="kpi-label" data-i18n="kpi.rate">Attacks / min</span></div>
+    <div class="card kpi"><span class="kpi-value mono" id="kpiSources">0</span><span class="kpi-label" data-i18n="kpi.sources">Active sources</span></div>
+    <div class="card kpi"><span class="kpi-value threat-pill" id="kpiThreat">--</span><span class="kpi-label" data-i18n="kpi.threat">Threat level</span></div>
+    <div class="card kpi"><span class="kpi-value mono" id="kpiUae">0</span><span class="kpi-label" data-i18n="kpi.uae">UAE hits</span></div>
+    <div class="card kpi"><span class="kpi-value mono" id="kpiEvents">0</span><span class="kpi-label" data-i18n="kpi.events">Total events</span></div>
+    <div class="card kpi"><span class="kpi-value mono" id="kpiUptime">0s</span><span class="kpi-label" data-i18n="kpi.uptime">Uptime</span></div>
+  </section>
+
+  <section class="card map-card" aria-label="Global attack map">
+    <div class="card-head">
+      <h2 data-i18n="map.title">Global attack map</h2>
+      <span class="hint" data-i18n="map.hint">Hover a country for details; chips filter by vector</span>
+    </div>
+    <canvas id="worldmap" role="img" data-aria-i18n="map.aria" aria-label="Animated world map of simulated cyber attacks"></canvas>
+    <div class="map-overlay">
+      <div class="legend" aria-label="Severity legend">
+        <span class="lg"><i class="dot sev-low"></i><span data-i18n="sev.low">Low</span></span>
+        <span class="lg"><i class="dot sev-medium"></i><span data-i18n="sev.medium">Medium</span></span>
+        <span class="lg"><i class="dot sev-high"></i><span data-i18n="sev.high">High</span></span>
+        <span class="lg"><i class="dot sev-critical"></i><span data-i18n="sev.critical">Critical</span></span>
+      </div>
+      <div class="chips" id="typeChips" role="group" aria-label="Filter by attack type"></div>
+    </div>
+    <div class="tooltip" id="mapTooltip" hidden></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="types.title">Top attack types</h2></div>
+      <div class="types-body">
+        <canvas id="donut" width="150" height="150" role="img" aria-label="Donut chart of attack type shares"></canvas>
+        <ol class="type-list" id="typeList"></ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="forecast.title">Threat forecast</h2></div>
+      <div class="forecast-body">
+        <div class="fc-row"><span class="fc-big mono" id="fcVolume">0</span><span class="fc-label" data-i18n="forecast.volume">Expected volume (next hour)</span></div>
+        <div class="fc-grid">
+          <div><span class="fc-k" data-i18n="forecast.confidence">Confidence</span><span class="mono" id="fcConf">--%</span></div>
+          <div><span class="fc-k" id="fcTrend">--</span><span class="mono" id="fcTrendVal">--</span></div>
+          <div class="fc-vectors"><span class="fc-k" data-i18n="forecast.vectors">Likely vectors</span><span id="fcVectors">--</span></div>
+        </div>
+        <span class="fc-horizon" data-i18n="forecast.horizon">60-min horizon</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="sources.title">Top 10 source countries</h2></div>
+      <ol class="bars" id="srcList"></ol>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="targets.title">Top 10 target countries</h2></div>
+      <ol class="bars" id="dstList"></ol>
+    </div>
+  </aside>
+
+  <section class="card news-card" aria-label="Cybersecurity news">
+    <div class="card-head">
+      <h2 data-i18n="news.title">Cybersecurity news</h2>
+      <div class="news-tools">
+        <span class="badge-live" id="newsBadge" data-i18n="news.cached">CACHED</span>
+        <div class="tabs" role="tablist" aria-label="News tabs">
+          <button type="button" class="tab" id="tabUae" role="tab" aria-selected="true" data-i18n="news.tab.uae">UAE</button>
+          <button type="button" class="tab" id="tabGlobal" role="tab" aria-selected="false" data-i18n="news.tab.global">Global</button>
+        </div>
+      </div>
+    </div>
+    <ul class="news-list" id="newsList" aria-live="polite"></ul>
+  </section>
+
+  <section class="card chat-card" aria-label="AI security assistant">
+    <div class="card-head">
+      <h2 data-i18n="chat.title">AI security assistant</h2>
+      <span class="badge-mode" id="chatBadge">local analyst</span>
+    </div>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="typing" id="typing" hidden><span></span><span></span><span></span><span data-i18n="chat.typing">Analyst is typing…</span></div>
+    <div class="chip-q" id="chipQ" role="group" aria-label="Quick questions">
+      <button type="button" class="q-chip" data-q="status"  data-i18n="chat.q.status">Give me a situation report</button>
+      <button type="button" class="q-chip" data-q="predict" data-i18n="chat.q.predict">What will happen in the next hour?</button>
+      <button type="button" class="q-chip" data-q="tips"    data-i18n="chat.q.tips">Top security tips</button>
+      <button type="button" class="q-chip" data-q="news"    data-i18n="chat.q.news">Latest security news</button>
+      <button type="button" class="q-chip" data-q="explain" data-i18n="chat.q.explain">Explain ransomware</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <input type="text" id="chatInput" maxlength="500" autocomplete="off" data-i18n-ph="chat.placeholder" placeholder="Ask about the situation, forecast, tips...">
+      <button type="submit" class="btn-send" data-i18n="chat.send">Send</button>
+    </form>
+    <p class="chat-note" data-i18n="chat.note">Answers use live dashboard data. The attack feed is a documented simulation.</p>
+  </section>
+
+  <section class="card speed-card" aria-label="Internet speed">
+    <div class="card-head"><h2 data-i18n="speed.title">Internet speed</h2></div>
+    <div class="speed-chips">
+      <div class="s-chip"><span class="s-k" data-i18n="speed.ping">Ping</span><span class="s-v mono" id="spPing">--</span></div>
+      <div class="s-chip"><span class="s-k" data-i18n="speed.jitter">Jitter</span><span class="s-v mono" id="spJitter">--</span></div>
+      <div class="s-chip"><span class="s-k" data-i18n="speed.download">Download</span><span class="s-v mono" id="spDown">--</span></div>
+    </div>
+    <canvas id="gauge" width="220" height="130" role="img" aria-label="Download speed gauge"></canvas>
+    <button type="button" class="btn-test" id="speedBtn" data-i18n="speed.run">Run 1 MB test</button>
+  </section>
+
+  <section class="card uae-card" aria-label="UAE live attacks">
+    <div class="card-head"><h2 data-i18n="uae.title">UAE live attacks</h2><span class="hint" data-i18n="uae.feed">Latest hits</span></div>
+    <canvas id="uaemap" role="img" aria-label="Mini map of the United Arab Emirates with live attack markers"></canvas>
+    <ul class="uae-feed" id="uaeFeed" aria-live="polite"></ul>
+  </section>
+
+</main>
+
+<footer class="sysline">
+  <span data-i18n="system.mode">Data mode: simulated engine - no live attack telemetry is used</span>
+  <span class="sys-right"><span id="perfMode" data-i18n="system.perf.normal">Performance: full</span><span class="mono" data-i18n="system.version">v1.0.3</span></span>
+</footer>
+
+<script src="{{ url_for('static', filename='js/i18n.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/api.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/worldmap.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/uaemap.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/speed.js') }}?v={{ v }}" defer></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v={{ v }}" defer></script>
+</body>
+</html>
