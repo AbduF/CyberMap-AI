@@ -7,7 +7,7 @@
 
 A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**.
 
-![Dashboard (English)](docs/screenshots/dashboard-en.png)
+![Dashboard (English)](dashboard-en.png)
 
 **Arabic interface (RTL)**
 
