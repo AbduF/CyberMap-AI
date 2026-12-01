@@ -32,6 +32,10 @@ EMA_ALPHA = 0.25              # per-tick EMA responsiveness
 HISTORY = 2000
 
 
+class AttackEvent(dict):
+    """Plain dict with fixed shape - keeps SSE JSON contract stable."""
+
+
 class Campaign:
     """A burst campaign: one type, one origin, temporary rate multiplier."""
 
