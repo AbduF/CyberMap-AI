@@ -22,7 +22,8 @@ def test_flask_routes(client):
     assert "Content-Security-Policy" in r.headers
     html = r.get_data(as_text=True)
     assert 'id="worldmap"' in html
-    assert re.search(r'static/css/style\.css\?v=1\.0\.3', html)
+    assert 'id="feedBadge"' in html
+    assert re.search(r'static/css/style\.css\?v=1\.0\.4', html)
 
     # state: full bootstrap contract
     r = client.get("/api/state")
@@ -32,7 +33,10 @@ def test_flask_routes(client):
                 "uae_hits", "recent", "forecast", "news", "speed",
                 "assistant", "version", "feed"):
         assert key in s, f"state missing {key}"
-    assert s["feed"] == "simulated"
+    # feed contract: honest mode reporting (live open data or simulation)
+    assert s["feed"]["mode"] in ("live", "simulated")
+    assert isinstance(s["feed"]["live"], bool)
+    assert isinstance(s["feed"].get("providers"), dict)
     assert s["assistant"]["mode"] in ("local", "ai")
 
     # news
@@ -45,7 +49,8 @@ def test_flask_routes(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     h = r.get_json()
-    assert h["status"] == "ok" and h["version"] == "1.0.3"
+    assert h["status"] == "ok" and h["version"] == "1.0.4"
+    assert h["feed"]["mode"] in ("live", "simulated")
 
     # chat: empty message -> 400 (HTTP contract)
     r = client.post("/api/chat", json={"message": "   "})
@@ -58,7 +63,7 @@ def test_flask_routes(client):
     assert body["mode"] == "local" and body["reply"]
 
     # static assets: versioned + 1 h cache header (F-06)
-    r = client.get("/static/js/main.js?v=1.0.3")
+    r = client.get("/static/js/main.js?v=1.0.4")
     assert r.status_code == 200
     assert "max-age=3600" in r.headers.get("Cache-Control", "")
 
