@@ -4,7 +4,7 @@ All values have safe defaults; the dashboard runs fully offline with no API key.
 """
 import os
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 
 PORT = int(os.environ.get("CYBERMAP_PORT", "8000"))
 
@@ -14,6 +14,17 @@ try:
 except ValueError:
     SSE_INTERVAL = 1.5
 SSE_INTERVAL = max(0.5, min(5.0, SSE_INTERVAL))
+
+# Live open-data feed (DShield/ISC + abuse.ch Feodo Tracker + ip-api.com geo).
+# Free, key-less sources; when unreachable or stale the engine falls back to
+# the documented simulation and the UI badge follows the actual mode.
+LIVE_FEED = os.environ.get("CYBERMAP_LIVE_FEED", "1") == "1"
+try:
+    LIVE_FEED_INTERVAL = int(os.environ.get("CYBERMAP_LIVE_FEED_INTERVAL", "300"))
+except ValueError:
+    LIVE_FEED_INTERVAL = 300
+LIVE_FEED_INTERVAL = max(60, min(3600, LIVE_FEED_INTERVAL))
+LIVE_GEO = os.environ.get("CYBERMAP_LIVE_GEO", "1") == "1"
 
 # Optional LLM assistant (any OpenAI-compatible endpoint). Empty key = Local Analyst.
 AI_API_KEY = os.environ.get("CYBERMAP_AI_API_KEY", "").strip()

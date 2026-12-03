@@ -20,6 +20,7 @@ from flask import Flask, Response, jsonify, render_template, request
 import config
 from core.ai_assistant import AIAssistant
 from core.attack_engine import AttackEngine
+from core.live_feed import LiveFeed
 from core.news_feed import NewsFeed
 from core.speed_monitor import SpeedMonitor
 
@@ -36,6 +37,15 @@ news_feed = NewsFeed()
 speed = SpeedMonitor()
 assistant = AIAssistant(engine, news_feed)
 
+# Live open-data feed (DShield/ISC + abuse.ch + ip-api.com). When feeds are
+# unreachable or stale the engine falls back to the documented simulation
+# and the UI badge follows the actual mode. See docs/LIVE_FEED.md.
+live_feed = None
+if config.LIVE_FEED:
+    live_feed = LiveFeed(interval=config.LIVE_FEED_INTERVAL,
+                         geo_enabled=config.LIVE_GEO)
+    engine.attach_live_feed(live_feed)
+
 _started = False
 
 
@@ -48,6 +58,8 @@ def start_background():
     engine.start()
     news_feed.start()
     speed.start()
+    if live_feed is not None:
+        live_feed.start()
 
 
 # --------------------------------------------------------------- cache/headers
@@ -88,7 +100,7 @@ def api_state():
     payload["speed"] = speed.snapshot()
     payload["assistant"] = {"mode": assistant.mode, "badge": assistant.badge}
     payload["version"] = V
-    payload["feed"] = "simulated"
+    payload["feed"] = engine.feed_snapshot()
     return jsonify(payload)
 
 
@@ -135,7 +147,8 @@ def api_health():
     except Exception:
         rss_mb = None
     return jsonify({
-        "status": "ok", "version": V, "feed": "simulated",
+        "status": "ok", "version": V,
+        "feed": engine.feed_snapshot(),
         "uptime_s": int(time.time() - engine.started_at),
         "rss_mb": rss_mb,
         "mode": assistant.mode,
@@ -168,7 +181,8 @@ def api_stream():
                 yield "event: stats\ndata: " + json.dumps(
                     {"rate": round(engine.rate_ema, 1), "threat": {"level": level, "score": score},
                      "uae_total": engine.uae_total,
-                     "events_total": sum(engine.type_counts.values())},
+                     "events_total": sum(engine.type_counts.values()),
+                     "feed": engine.feed_snapshot()},
                     separators=(",", ":")) + "\n\n"
         finally:
             engine.unsubscribe(q)
@@ -205,5 +219,5 @@ if __name__ == "__main__":
     url = f"http://127.0.0.1:{config.PORT}"
     if config.OPEN_BROWSER:
         _open_browser(url)
-    print(f"CyberMap AI v{V} - {url}  (feed: simulated)")
+    print(f"CyberMap AI v{V} - {url}  (feed: {engine.feed_mode})")
     app.run(host=config.HOST, port=config.PORT, threaded=True, use_reloader=False)
