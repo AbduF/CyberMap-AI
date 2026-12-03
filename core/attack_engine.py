@@ -66,6 +66,9 @@ class AttackEngine:
         self.subscribers = set()
         self.sources_seen = deque(maxlen=1000)
         self.uae_total = 0
+        self.live_feed = None            # optional core.live_feed.LiveFeed
+        self.feed_mode = "simulated"     # "live" | "simulated"
+        self.live_info = {}              # last LiveFeed.status() snapshot
         self._stop = threading.Event()
         self._thread = None
 
@@ -83,6 +86,18 @@ class AttackEngine:
         while not self._stop.is_set():
             self.tick()
             self._stop.wait(self.interval)
+
+    # ------------------------------------------------------------- live feed
+    def attach_live_feed(self, feed):
+        """Register a core.live_feed.LiveFeed (duck-typed; wired in app.py)."""
+        self.live_feed = feed
+
+    def feed_snapshot(self):
+        """Feed status for API consumers: mode, providers, real rates."""
+        info = dict(self.live_info or {})
+        info["mode"] = self.feed_mode
+        info["live"] = self.feed_mode == "live"
+        return info
 
     # ------------------------------------------------------------- simulation
     def _time_multiplier(self, now=None):
@@ -157,35 +172,66 @@ class AttackEngine:
         return weighted_choice(items, "tgt", self.rng)["iso"]
 
     # ------------------------------------------------------------- tick
+    def _uae_hit(self, ev, atk, rng):
+        """Local UAE-panel hit (labeled simulation - see docs/LIVE_FEED.md)."""
+        city = weighted_choice(UAE_CITIES, "w", rng)
+        emirate = self._emirate_for_city(city)
+        return {
+            "ts": ev["ts"], "city_en": city["en"], "city_ar": city["ar"],
+            "emirate_key": emirate["key"],
+            "type": ev["type"], "type_en": atk["en"], "type_ar": atk["ar"],
+            "severity": ev["severity"],
+            "src_en": ev["src_en"], "src_ar": ev["src_ar"],
+            "lat": city["lat"], "lon": city["lon"],
+        }
+
     def tick(self):
         now = time.time()
         with self.lock:
-            mult = self._time_multiplier(now)
-            if self.campaign and self.campaign.active(now):
-                mult *= self.campaign.multiplier
-            n = max(0, int(self.rng.gauss(BASE_EVENTS_PER_TICK * mult, 1.6)))
-
             batch, uae_batch = [], []
-            for _ in range(n):
-                ev, atk, _src = self._make_event(now)
-                self.events.append(ev)
-                self.type_counts[ev["type"]] += 1
-                self.sources_seen.append(ev["src"])
-                batch.append(ev)
-                if ev["dst"] == "AE":
-                    city = weighted_choice(UAE_CITIES, "w", self.rng)
-                    emirate = self._emirate_for_city(city)
-                    hit = {
-                        "ts": ev["ts"], "city_en": city["en"], "city_ar": city["ar"],
-                        "emirate_key": emirate["key"],
-                        "type": ev["type"], "type_en": atk["en"], "type_ar": atk["ar"],
-                        "severity": ev["severity"],
-                        "src_en": ev["src_en"], "src_ar": ev["src_ar"],
-                        "lat": city["lat"], "lon": city["lon"],
-                    }
-                    self.uae_hits.append(hit)
-                    self.uae_total += 1
-                    uae_batch.append(hit)
+
+            # follow the live-feed mode when one is attached
+            if self.live_feed is not None:
+                st = self.live_feed.status()
+                self.feed_mode = "live" if st.get("live") else "simulated"
+                self.live_info = st
+
+            if self.feed_mode == "live" and self.live_feed is not None:
+                # ---- real open-data mode -------------------------------
+                n_live = self.live_feed.tick_events(self.rng, self.interval)
+                for ev in self.live_feed.make_events(n_live, self.rng):
+                    self.events.append(ev)
+                    self.type_counts[ev["type"]] += 1
+                    self.sources_seen.append(ev["src"])
+                    batch.append(ev)
+                n = len(batch)
+                # UAE panel keeps a labeled local simulation: no open feed
+                # discloses per-country victim data (docs/LIVE_FEED.md)
+                for _ in range(3):
+                    sim_ev, sim_atk, _src = self._make_event(now)
+                    if sim_ev["dst"] == "AE":
+                        hit = self._uae_hit(sim_ev, sim_atk, self.rng)
+                        self.uae_hits.append(hit)
+                        self.uae_total += 1
+                        uae_batch.append(hit)
+                        break
+            else:
+                # ---- documented simulation mode ------------------------
+                mult = self._time_multiplier(now)
+                if self.campaign and self.campaign.active(now):
+                    mult *= self.campaign.multiplier
+                n = max(0, int(self.rng.gauss(BASE_EVENTS_PER_TICK * mult, 1.6)))
+                for _ in range(n):
+                    ev, atk, _src = self._make_event(now)
+                    self.events.append(ev)
+                    self.type_counts[ev["type"]] += 1
+                    self.sources_seen.append(ev["src"])
+                    batch.append(ev)
+                    if ev["dst"] == "AE":
+                        hit = self._uae_hit(ev, atk, self.rng)
+                        self.uae_hits.append(hit)
+                        self.uae_total += 1
+                        uae_batch.append(hit)
 
             # minute buckets for the forecast
             minute = int(now // 60)
@@ -271,6 +317,13 @@ class AttackEngine:
             r2 = 0.5
             x0 = 0
 
+        # live mode: scale the trickle-based regression up to the real
+        # reported volume (disclosed in docs/LIVE_FEED.md)
+        if self.feed_mode == "live" and self.rate_ema > 0:
+            real = float((self.live_info or {}).get("real_rate_per_min") or 0)
+            if real > 0:
+                expected = expected * (real / self.rate_ema)
+
         if slope > 0.15:
             trend = "up"
         elif slope < -0.15:
@@ -318,6 +371,8 @@ class AttackEngine:
             counts = {}
             for e in recent_5m:
                 iso = e[field]
+                if iso is None:      # live events have no disclosed target
+                    continue
                 counts[iso] = counts.get(iso, 0) + 1
             ranked = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:limit]
             out = []
@@ -341,6 +396,7 @@ class AttackEngine:
             "uae_hits": list(self.uae_hits)[-12:],
             "recent": events[-40:],
             "forecast": self.forecast(),
+            "feed": self.feed_snapshot(),
         }
 
     # ------------------------------------------------------------- SSE
