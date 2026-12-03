@@ -65,7 +65,7 @@ class NewsFeed:
     # ------------------------------------------------------------- fetching
     def _fetch_feed(self, feed):
         resp = requests.get(feed["url"], timeout=TIMEOUT,
-                            headers={"User-Agent": "CyberMapAI/1.0.3"})
+                            headers={"User-Agent": "CyberMapAI/1.0.4"})
         resp.raise_for_status()
         parsed = feedparser.parse(resp.content)
         out = []

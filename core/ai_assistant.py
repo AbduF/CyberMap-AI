@@ -6,6 +6,9 @@ without one (or on any failure) it falls back to the built-in bilingual analyst.
 
 QA fixes folded in:
 - F-02 contract: chips send stable intent keys, not sentences.
+
+v1.0.4: replies reflect the actual data mode (live open data vs documented
+simulation) and report the real feed rate in live mode.
 """
 import re
 
@@ -16,7 +19,7 @@ from core.geo import ATTACK_TYPES, type_by_key
 
 INTENTS = ["status", "predict", "tips", "news", "explain"]
 
-USER_AGENT = "CyberMapAI/1.0.3"
+USER_AGENT = "CyberMapAI/1.0.4"
 
 # Stable chips keys -> the exact questions shown in the UI (i18n JSON carries
 # the localized sentences under chat.q.<intent>).
@@ -129,19 +132,28 @@ class AIAssistant:
         top_src = s["top_sources"][0]["en"] if s["top_sources"] else "-"
         top_type = s["types"][0]["en"] if s["types"] else "-"
         f = s["forecast"]
-        return (f"Live dashboard data: rate {s['rate']} events/min, "
+        feed = s.get("feed", {})
+        live = feed.get("mode") == "live"
+        rate = feed.get("real_rate_per_min") if live and feed.get("real_rate_per_min") else s["rate"]
+        feed_note = ("live open data (DShield/ISC + abuse.ch; attackers only, "
+                     "victims not disclosed)" if live
+                     else "documented simulation (feeds unreachable)")
+        return (f"Live dashboard data: rate {rate} events/min, "
                 f"threat level {s['threat']['level']}, top source {top_src}, "
                 f"top vector {top_type}; forecast next hour ~{f['expected_volume']} "
                 f"events ({f['trend']}, confidence {f['confidence']}), "
                 f"likely vectors {[v['key'] for v in f['likely_vectors']]}; "
-                f"news mode {'live' if news['live'] else 'cached'}.")
+                f"news mode {'live' if news['live'] else 'cached'}; "
+                f"attack feed mode: {feed_note}.")
 
     def _llm_reply(self, message, lang):
         url = f"{config.AI_BASE_URL}/chat/completions"
         sysprompt = ("You are CyberMap AI, a bilingual (English/Arabic) security "
                      f"dashboard assistant. Reply in {'Arabic' if lang == 'ar' else 'English'}. "
                      "Be concise, factual and grounded in the live data provided. "
-                     "The attack feed is a documented simulation - say so if asked.")
+                     "The feed switches between live open data (DShield/ISC, "
+                     "abuse.ch) and a documented simulation when offline - state "
+                     "the current data mode if asked.")
         payload = {
             "model": config.AI_MODEL,
             "messages": [{"role": "system", "content": sysprompt + "\n" + self._context()},
@@ -190,18 +202,25 @@ class AIAssistant:
         news = self.news.snapshot()
         f = s["forecast"]
         ar = lang == "ar"
+        feed = s.get("feed", {})
+        live = feed.get("mode") == "live"
+        rate = feed.get("real_rate_per_min") if live and feed.get("real_rate_per_min") else s["rate"]
 
         if intent == "predict":
             vec = "، ".join(type_by_key(v["key"])[ar and "ar" or "en"]
                             for v in f["likely_vectors"])
             if ar:
+                src_note = ("المصدر: بيانات مفتوحة حية (DShield/ISC)." if live
+                            else "المصدر: محرّك المحاكاة الموثّق.")
                 return (f"توقّع الساعة القادمة: نحو {f['expected_volume']} حدث "
                         f"(الاتجاه: {'صاعد' if f['trend']=='up' else 'هابط' if f['trend']=='down' else 'مستقر'}، "
                         f"الثقة {int(f['confidence']*100)}٪). المتجهات المرجّحة: {vec}. "
-                        "المصدر: محرّك التنبيه المُحاكى.")
+                        f"{src_note}")
+            src_note = ("Source: live open data (DShield/ISC)." if live
+                        else "Source: the documented simulation engine.")
             return (f"Next-hour forecast: ~{f['expected_volume']} events "
                     f"(trend {f['trend']}, confidence {int(f['confidence']*100)}%). "
-                    f"Likely vectors: {vec}. Source: the simulated feed engine.")
+                    f"Likely vectors: {vec}. {src_note}")
 
         if intent == "tips":
             return "\n".join("- " + tip for tip in _TIPS["ar" if ar else "en"])
@@ -228,14 +247,20 @@ class AIAssistant:
         top_src = s["top_sources"][0][ar and "ar" or "en"] if s["top_sources"] else "-"
         top_type = s["types"][0][ar and "ar" or "en"] if s["types"] else "-"
         if ar:
-            return (f"المعدل الحالي {s['rate']} حدث/دقيقة، مستوى التهديد: {s['threat']['level']}. "
+            feed_line = ("التغذية: بيانات مفتوحة حية من DShield/ISC و abuse.ch "
+                         "(لوحة الإمارات محاكاة محلية موسومة)." if live
+                         else "التغذية محاكاة إحصائية موثّقة.")
+            return (f"المعدل الحالي {rate} حدث/دقيقة، مستوى التهديد: {s['threat']['level']}. "
                     f"أكثر مصدر: {top_src}، أكثر نوع: {top_type}. "
-                    f"ضربات الإمارات هذا الجلسة: {s['uae_total']}. "
-                    "التغذية محاكاة إحصائية موثّقة.")
-        return (f"Current rate {s['rate']} events/min, threat level {s['threat']['level']}. "
+                    f"ضربات الإمارات هذه الجلسة: {s['uae_total']}. "
+                    f"{feed_line}")
+        feed_line = ("Feed: live open data (DShield/ISC + abuse.ch); "
+                     "the UAE panel is a labeled local simulation." if live
+                     else "Feed is a documented statistical simulation.")
+        return (f"Current rate {rate} events/min, threat level {s['threat']['level']}. "
                 f"Top source: {top_src}, top vector: {top_type}. "
                 f"UAE hits this session: {s['uae_total']}. "
-                "Feed is a documented statistical simulation.")
+                f"{feed_line}")
 
     # ------------------------------------------------------------- public API
     def reply(self, message, lang="en"):
