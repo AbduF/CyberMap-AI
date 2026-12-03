@@ -12,12 +12,20 @@
   function t(key) { return window.CYBERMAP_I18N.t(key); }
   function name(item) { return window.CYBERMAP_I18N.lang === "ar" ? item.ar : item.en; }
 
+  /* live mode: the KPI shows the REAL reported rate from the open feeds,
+     while the canvas draws a scaled-down representative trickle */
+  function rateOf(s) {
+    var feed = (s && s.feed) || {};
+    if (feed.mode === "live" && feed.real_rate_per_min) { return feed.real_rate_per_min; }
+    return s.rate;
+  }
+
   function fmtInt(n) {
     return (n || 0).toLocaleString(window.CYBERMAP_I18N.lang === "ar" ? "en" : "en");
   }
 
   function renderKpis(s) {
-    setText("kpiRate", fmtInt(Math.round(s.rate)));
+    setText("kpiRate", fmtInt(Math.round(rateOf(s))));
     setText("kpiSources", fmtInt(s.active_sources));
     setText("kpiUae", fmtInt(s.uae_total));
     setText("kpiEvents", fmtInt(s.events_total));
@@ -91,10 +99,17 @@
     });
   }
 
-  function renderBars(id, items) {
+  function renderBars(id, items, emptyKey) {
     var ol = document.getElementById(id);
     if (!ol) { return; }
     ol.textContent = "";
+    if (!items.length) {
+      var li0 = document.createElement("li");
+      li0.className = "bars-empty";
+      li0.textContent = t(emptyKey || "targets.empty");
+      ol.appendChild(li0);
+      return;
+    }
     var max = items.length ? items[0].count : 1;
     items.forEach(function (x) {
       var li = document.createElement("li");
@@ -144,8 +159,8 @@
     renderKpis(s);
     renderDonut(s.types);
     renderTypeList(s.types);
-    renderBars("srcList", s.top_sources);
-    renderBars("dstList", s.top_targets);
+    renderBars("srcList", s.top_sources, "targets.empty");
+    renderBars("dstList", s.top_targets, "targets.empty");
     renderForecast(s.forecast);
     window.CYBERMAP_TYPES = {};
     s.types.forEach(function (x) { window.CYBERMAP_TYPES[x.key] = x; });
@@ -153,7 +168,7 @@
 
   document.addEventListener("cybermap:stats", function (ev) {
     var s = ev.detail;
-    setText("kpiRate", fmtInt(Math.round(s.rate)));
+    setText("kpiRate", fmtInt(Math.round(rateOf(s))));
     setText("kpiUae", fmtInt(s.uae_total));
     setText("kpiEvents", fmtInt(s.events_total));
     var pill = document.getElementById("kpiThreat");
@@ -169,8 +184,8 @@
       var s = window.CYBERMAP_LAST_STATE;
       renderKpis(s);
       renderTypeList(s.types);
-      renderBars("srcList", s.top_sources);
-      renderBars("dstList", s.top_targets);
+      renderBars("srcList", s.top_sources, "targets.empty");
+      renderBars("dstList", s.top_targets, "targets.empty");
       renderForecast(s.forecast);
     }
   });

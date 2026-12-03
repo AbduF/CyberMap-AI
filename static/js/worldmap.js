@@ -156,6 +156,16 @@
 
   function addArc(eventObj) {
     if (!ctx || activeFilter !== "all" && eventObj.type !== activeFilter) { return; }
+    if (eventObj.src_only) {
+      // Live open-data events disclose attackers, not victims: draw an
+      // origin pulse instead of a fabricated arc (docs/LIVE_FEED.md).
+      ripples.push({
+        lon: eventObj.src_lon, lat: eventObj.src_lat, t: 0,
+        color: sevColor(eventObj.severity)
+      });
+      if (ripples.length > 120) { ripples.splice(0, ripples.length - 120); }
+      return;
+    }
     // store geographic coordinates - pixel positions are computed per frame,
     // so a resize re-projects live arcs instead of leaving them stranded
     arcs.push({

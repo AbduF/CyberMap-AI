@@ -77,6 +77,32 @@
     });
   }
 
+  /* ------------------------------------------------------- feed mode UI */
+  function renderFeed(s) {
+    var feed = (s && s.feed) || {};
+    var live = feed.mode === "live";
+    var badge = document.getElementById("feedBadge");
+    if (badge && window.CYBERMAP_I18N) {
+      badge.textContent = window.CYBERMAP_I18N.t(live ? "badge.live" : "badge.simulated");
+      badge.className = live ? "badge-live" : "badge-sim";
+    }
+    var mode = document.getElementById("systemMode");
+    if (mode && window.CYBERMAP_I18N) {
+      if (live) {
+        var p = feed.providers || {};
+        var provs = [];
+        if (p.dshield_topports || p.dshield_topips) { provs.push("DShield/ISC"); }
+        if (p.abuse_ch_feodo) { provs.push("abuse.ch"); }
+        mode.textContent = window.CYBERMAP_I18N.t("system.mode.live") +
+          (provs.length ? " (" + provs.join(" + ") + ")" : "");
+      } else {
+        mode.textContent = window.CYBERMAP_I18N.t("system.mode");
+      }
+    }
+    var chip = document.getElementById("uaeSimBadge");
+    if (chip) { chip.hidden = !live; }
+  }
+
   /* ------------------------------------------------------------- clock */
   function startClock() {
     var el = document.getElementById("clock");
@@ -118,6 +144,13 @@
       window.CYBERMAP_SPEED.boot(state);
       bindTabs(state);
       renderNews(state);
+      renderFeed(state);
+      document.addEventListener("cybermap:stats", function (ev) {
+        renderFeed(ev.detail);
+      });
+      document.addEventListener("cybermap:lang", function () {
+        renderFeed(window.CYBERMAP_LAST_STATE);
+      });
       window.CYBERMAP_API.openStream();
     }).catch(function () {
       window.CYBERMAP_API.conn("offline");
