@@ -5,6 +5,12 @@ The repository now hosts the complete v1.0.3 build: Flask backend (`app.py`,
 kit, Windows packaging and the QA/security review. This guide covers syncing
 your local copy with the published repo and the everyday update flow.
 
+> **Windows user?** This guide is written for bash/Linux/macOS. The complete
+> PowerShell version of the same flow (identity, auth, venv, push, releases,
+> Pi deploy from Windows) lives in
+> [docs/GITHUB_UPLOAD_POWERSHELL.md](GITHUB_UPLOAD_POWERSHELL.md), and
+> `run_windows.ps1` at the repo root runs the app in one command.
+
 ## 0. One-time Git identity (if not configured yet)
 
 ```bash

@@ -1,7 +1,26 @@
 # Changelog
 
 All notable changes to CyberMap AI are documented here. Versions follow semver;
-the release/tag flow is described in docs/GITHUB_UPLOAD_STEPS.md.
+the release/tag flow is described in docs/GITHUB_UPLOAD_STEPS.md (bash) and
+docs/GITHUB_UPLOAD_POWERSHELL.md (Windows PowerShell).
+
+## Unreleased - Windows PowerShell tooling
+
+### Added
+
+- `docs/GITHUB_UPLOAD_POWERSHELL.md`: the complete publish / update / deploy
+  flow rewritten for Windows PowerShell - git identity, GitHub CLI via winget,
+  PAT / SSH authentication, ExecutionPolicy for `Activate.ps1`, virtualenv,
+  everyday push flow with a staged-secrets safety net, release tags, Pi deploy
+  from Windows and a PowerShell-specific troubleshooting table
+- `run_windows.ps1`: one-command Windows launcher (creates `.venv`, installs
+  dependencies, starts the dashboard on `http://localhost:8000`; `-Port` and
+  `-SkipInstall` switches included)
+
+### Changed
+
+- README quick start now ships both bash and Windows PowerShell variants
+- docs/GITHUB_UPLOAD_STEPS.md cross-links the PowerShell guide for Windows users
 
 ## v1.0.4 - 2026 (live open-data feed)
 

@@ -31,13 +31,26 @@ A colorful, interactive **global cyber-attack radar dashboard** built in Python 
 
 ## Quick start (any PC or laptop)
 
+Linux / macOS (bash):
+
 ```bash
 git clone https://github.com/AbduF/CyberMap-AI.git
 cd CyberMap-AI
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 python3 app.py
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/AbduF/CyberMap-AI.git
+Set-Location CyberMap-AI
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1     # first time only: Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+pip install -r requirements.txt
+python app.py                    # or simply: .\run_windows.ps1
 ```
 
 Open <http://localhost:8000>. That's it - no API keys needed.
@@ -63,6 +76,13 @@ installed builds `dist/CyberMapAI.exe` via PyInstaller:
 
 ```bat
 packaging\windows\build_windows.bat
+```
+
+Prefer to run from source instead of the bundle? One command in PowerShell
+creates the virtualenv, installs the dependencies and starts the dashboard:
+
+```powershell
+.\run_windows.ps1
 ```
 
 ## Raspberry Pi 3 B+ (recommended setup)
@@ -103,7 +123,7 @@ Without an AI key the assistant works fully offline: it answers from the live en
 The dashboard runs in one of two clearly labeled modes. **Live mode** (default)
 polls free, key-less open telemetry every 5 minutes: DShield/ISC top targeted
 ports and top attacker IPs (millions of real firewall/honeypot records per
-day) plus the abuse.ch Feodo Tracker C2 list, with attacker IPs geolocated via
+month) plus the abuse.ch Feodo Tracker C2 list, with attacker IPs geolocated via
 ip-api.com. Every event is sampled from these real aggregates - a real
 targeted port, a real attacker country or IP, a real C2 location - and the
 map draws **attacker-origin pulses**, because open feeds disclose attackers,
@@ -153,7 +173,8 @@ scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured baselines (x86 + Pi) and how to benchmark your unit |
 | [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md) | QA / UI / UX review findings, accessibility and advisories |
 | [docs/QA_SECURITY_REVIEW.md](docs/QA_SECURITY_REVIEW.md) | Build verification: tests, live walkthroughs, performance, security review of the code and the Windows bundle |
-| [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow |
+| [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow (bash) |
+| [docs/GITHUB_UPLOAD_POWERSHELL.md](docs/GITHUB_UPLOAD_POWERSHELL.md) | The same upload / update / release / Pi-deploy flow rewritten for Windows PowerShell: identity, gh CLI / PAT / SSH auth, ExecutionPolicy, venv, push, tags, troubleshooting |
 | [CHANGELOG.md](CHANGELOG.md) | Release history: what shipped in v1.0.3/v1.0.4 and the QA fixes folded in |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, dev setup and PR workflow |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting, supported versions, secrets handling |
