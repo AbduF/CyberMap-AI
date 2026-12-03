@@ -3,6 +3,44 @@
 All notable changes to CyberMap AI are documented here. Versions follow semver;
 the release/tag flow is described in docs/GITHUB_UPLOAD_STEPS.md.
 
+## v1.0.4 - 2026 (live open-data feed)
+
+The dashboard can now run on REAL attacker intelligence. A new live feed
+adapter (core/live_feed.py) turns free, key-less open telemetry into
+engine-shaped events, and the UI reports the actual data mode honestly.
+
+### Added
+
+- Live mode (default): DShield/ISC top targeted ports + top attacker IPs,
+  abuse.ch Feodo Tracker C2 list, attacker IP geolocation via ip-api.com
+  (in-memory cache, 7-day TTL). Real per-port volumes drive the attack-type
+  mix; geolocated attacker reports drive the source-country ranking; the
+  attacks/min KPI shows the real reported rate while the canvas draws a
+  disclosed scaled trickle
+- Origin pulses: live events carry `src_only=true` (open feeds disclose
+  attackers, not victims), the map draws attacker-origin ripples instead of
+  fabricated arcs, and the targets card shows an honest empty state
+- Honest mode switching: `LIVE FEED` / `SIMULATED FEED` header badge and the
+  system line follow the actual feed state (fresh < 30 min); automatic
+  fallback when feeds are unreachable or stale, retry every 5 minutes
+- UAE panel: stays a local simulation in both modes and is now explicitly
+  labeled "LOCAL SIMULATION" whenever the global feed is live
+- AI assistant: situation reports, forecasts and the LLM system prompt now
+  reflect the live/simulated mode and real rates
+- 9 new offline-safe tests (XML/JSON parsing, geo enrichment, event contract,
+  fallback, engine integration, trickle scaling) - suite is now 21 tests
+- New env vars: `CYBERMAP_LIVE_FEED`, `CYBERMAP_LIVE_FEED_INTERVAL`,
+  `CYBERMAP_LIVE_GEO`; new docs/LIVE_FEED.md (sources, verified schemas,
+  honesty rules, scaling, custom adapters)
+
+### Changed
+
+- Version 1.0.4; asset cache-busting bumped to `?v=1.0.4`
+- `/api/state` and `/api/health` report `feed` as a structured object
+  `{mode, live, providers, real_rate_per_min, ...}` (previously the fixed
+  string "simulated")
+- i18n dictionaries gained feed-mode keys (EN/AR parity enforced by tests)
+
 ## v1.0.3 - 2026 (first public release)
 
 Global cyber threat radar dashboard: Flask backend + zero-dependency JavaScript

@@ -5,27 +5,27 @@
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)
 ![Raspberry Pi 3 B+](https://img.shields.io/badge/Raspberry%20Pi-3%20B%2B-C51A4A.svg)
 
-A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**. It is Proudly Made in UAE align with UAE National Day Celebration 55 . 
+A colorful, interactive **global cyber-attack radar dashboard** built in Python (Flask) with a zero-dependency JavaScript frontend. Designed for security operations walls, demos and classrooms - and tuned to run 24/7 on a **Raspberry Pi 3 B+**.
 
-![Dashboard (English)](dashboard-en.png)
+![Dashboard (English)](docs/screenshots/dashboard-en.png)
 
 **Arabic interface (RTL)**
 
-![Dashboard (Arabic)](dashboard-ar.png)
+![Dashboard (Arabic)](docs/screenshots/dashboard-ar.png)
 
 ## Features
 
 | Feature | Details |
 | --- | --- |
-| Global attack map | Canvas world map with animated attack arcs, severity ripples, country tooltips, per-type filter chips |
-| Top attack types | Live donut + ranked list of 12 attack vectors (DDoS, phishing, ransomware, zero-day...) |
-| Top 10 source countries | Ranked bars with ISO codes, updates in real time |
-| Top 10 target countries | Same, symmetric targets view |
-| UAE live attack map | Dedicated UAE mini-map: emirate markers pulse as attacks land, live "latest hits" feed (city, type, source) |
+| **Live open-data feed** | Real attacker telemetry from DShield/ISC (targeted ports, top attacker IPs) + abuse.ch Feodo Tracker (tracked C2 servers) - free, no API key; the badge shows `LIVE FEED` |
+| Global attack map | Canvas world map with animated attack arcs, severity ripples, attacker-origin pulses in live mode, country tooltips, per-type filter chips |
+| Top attack types | Live donut + ranked list of 12 attack vectors driven by real per-port volumes in live mode |
+| Top 10 source countries | Ranked bars with ISO codes, real attacker countries in live mode, updates in real time |
+| UAE live attack map | Dedicated UAE mini-map: emirate markers pulse as attacks land, live "latest hits" feed (city, type, source); labeled local simulation when the global feed is live |
 | Internet speed | Continuous ping/jitter monitor + on-demand 1 MB download test with gauge |
 | Cybersecurity news | Top live headlines (UAE / Global tabs) from RSS; bundled offline snapshot when the network is down |
 | AI security assistant | Chat that answers with a situation report, next-hour **prediction**, security tips and attack explainers - uses any OpenAI-compatible API when a key is set, otherwise falls back to the built-in bilingual Local Analyst |
-| Threat forecast | 60-minute regression forecast: expected volume, trend, confidence, likely vectors |
+| Threat forecast | 60-minute regression forecast: expected volume, trend, confidence, likely vectors (scaled to real volumes in live mode) |
 | Bilingual UI | English / Arabic (MSA) with full RTL layout, persisted preference |
 | Pi-friendly | No JS frameworks, no map libraries, SSE instead of WebSockets, adaptive FPS, `perf-low` mode for 1 GB RAM devices |
 
@@ -80,6 +80,9 @@ The installer creates a virtualenv, runs the test suite, installs a systemd serv
 Copy `.env.example` to `.env`, export the variables (or edit `config.py` defaults):
 
 ```bash
+export CYBERMAP_LIVE_FEED=1                    # live open-data mode (default)
+export CYBERMAP_LIVE_FEED_INTERVAL=300         # feed refresh cadence (seconds)
+export CYBERMAP_LIVE_GEO=1                     # attacker IP geo via ip-api.com
 export CYBERMAP_AI_API_KEY="sk-..."            # optional, enables the LLM assistant
 export CYBERMAP_AI_BASE_URL="https://api.openai.com/v1"
 export CYBERMAP_AI_MODEL="gpt-4o-mini"
@@ -97,16 +100,33 @@ Without an AI key the assistant works fully offline: it answers from the live en
 
 ## How the data works (honesty note)
 
-Real-time global attack telemetry is sold commercially; there is no free public worldwide feed. CyberMap AI therefore ships with a **statistically-realistic simulation engine** (weighted countries, time-of-day patterns, burst campaigns, realistic ports/protocols) and is honest about it: the header shows a `SIMULATED FEED` badge and the system panel states the mode.
+The dashboard runs in one of two clearly labeled modes. **Live mode** (default)
+polls free, key-less open telemetry every 5 minutes: DShield/ISC top targeted
+ports and top attacker IPs (millions of real firewall/honeypot records per
+day) plus the abuse.ch Feodo Tracker C2 list, with attacker IPs geolocated via
+ip-api.com. Every event is sampled from these real aggregates - a real
+targeted port, a real attacker country or IP, a real C2 location - and the
+map draws **attacker-origin pulses**, because open feeds disclose attackers,
+not victims. The attacks/min KPI shows the real reported rate; the canvas
+draws a scaled trickle (documented in [docs/LIVE_FEED.md](docs/LIVE_FEED.md)).
 
-Plugging in real data is straightforward - implement a feed adapter that calls `engine._make_event()`-shaped events (see `core/attack_engine.py`) from sources such as AbuseIPDB, GreyNoise, or your own IDS/SIEM. News and internet-speed cards already use **real live data** (RSS + Cloudflare probe).
+When feeds are unreachable or stale, the engine falls back to the documented
+**simulated mode** (weighted countries, time-of-day patterns, burst
+campaigns) and the header badge + system line switch back honestly - the UI
+never fakes a "live" claim. The UAE mini-map stays a labeled local simulation
+in both modes. Plugging in your own telemetry (AbuseIPDB, GreyNoise, your
+IDS/SIEM) is one adapter function away - see
+[docs/LIVE_FEED.md](docs/LIVE_FEED.md). News and internet-speed cards always
+use **real live data** (RSS + Cloudflare probe).
 
 ## Architecture
 
 ```
 app.py                    Flask entry: REST + SSE endpoints
 core/
-  attack_engine.py        threat engine, forecast, threat level, campaigns
+  attack_engine.py        threat engine, forecast, threat level, campaigns,
+                          live-feed ingestion (mode switching)
+  live_feed.py            open-data adapter: DShield/ISC + abuse.ch + geo
   news_feed.py            RSS fetcher + offline fallback snapshot
   speed_monitor.py        ping/jitter loop + on-demand throughput test
   ai_assistant.py         LLM client (OpenAI-compatible) + Local Analyst
@@ -117,7 +137,7 @@ static/data/              simplified world GeoJSON (55 KB) + UAE outline
 deploy/                   systemd service + Pi installer
 packaging/windows/        PyInstaller spec + one-click Windows build + CI
                           + README for the portable bundle
-tests/                    12 pytest smoke/contract tests
+tests/                    21 pytest smoke/contract/live-feed tests
 scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 ```
 
@@ -127,13 +147,14 @@ scripts/benchmark.py      latency / throughput / SSE / RSS benchmark
 
 | Doc | What's inside |
 | --- | --- |
+| [docs/LIVE_FEED.md](docs/LIVE_FEED.md) | Live open-data mode: sources, verified schemas, honesty rules, scaling, offline fallback, custom adapters |
 | [SETUP.md](SETUP.md) | Full PC / laptop / server setup, AI assistant config, troubleshooting |
 | [docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md) | Pi 3 B+ from SD-card flash to kiosk mode, service management |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Measured baselines (x86 + Pi) and how to benchmark your unit |
 | [docs/QA_UX_REVIEW.md](docs/QA_UX_REVIEW.md) | QA / UI / UX review findings, accessibility and advisories |
 | [docs/QA_SECURITY_REVIEW.md](docs/QA_SECURITY_REVIEW.md) | Build verification: tests, live walkthroughs, performance, security review of the code and the Windows bundle |
 | [docs/GITHUB_UPLOAD_STEPS.md](docs/GITHUB_UPLOAD_STEPS.md) | How this repo was published; everyday update and Pi deploy flow |
-| [CHANGELOG.md](CHANGELOG.md) | Release history: what shipped in v1.0.3 and the QA fixes folded in |
+| [CHANGELOG.md](CHANGELOG.md) | Release history: what shipped in v1.0.3/v1.0.4 and the QA fixes folded in |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, dev setup and PR workflow |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting, supported versions, secrets handling |
 
